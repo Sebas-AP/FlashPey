@@ -1,0 +1,21 @@
+{
+  "name": "@flashpay/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1188.0",
+    "@aws-sdk/lib-dynamodb": "^3.1188.0",
+    "@aws-sdk/client-ssm": "^3.1188.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.164",
+    "@types/node": "^20.19.43",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

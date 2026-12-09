@@ -1,0 +1,19 @@
+{
+  "name": "@flashpay/infra",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "synth": "cdk synth",
+    "deploy": "cdk deploy",
+    "build": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "aws-cdk": "^2.1149.0",
+    "aws-cdk-lib": "^2.278.0",
+    "constructs": "^10.8.1",
+    "typescript": "^5.9.3",
+    "ts-node": "^10.9.2",
+    "esbuild": "^0.28.2",
+    "@types/node": "^20.19.43"
+  }
+}
