@@ -52,7 +52,12 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
 
     let qr;
     try {
-      qr = await createCodiQr({ amount: centsToPesos(input.amountCents), expiration: EXPIRATION_SECONDS, concept: input.concept });
+      qr = await createCodiQr({
+        amount: centsToPesos(input.amountCents),
+        expiration: EXPIRATION_SECONDS,
+        concept: input.concept,
+        generateImage: true,
+      });
     } catch (err) {
       if (err instanceof PeyApiError) {
         console.error("error de pey al crear QR CoDi", { status: err.status, body: err.body });

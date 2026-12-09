@@ -75,7 +75,7 @@ beforeEach(() => {
 
 describe("webhook pey handler", () => {
   it("marca el cobro como PAID y limpia activeChargeId con una firma válida", async () => {
-    const body = JSON.stringify({ type: "codi.qr.payment_received", data: { idc: "idc_123" } });
+    const body = JSON.stringify({ codiQrId: "idc_123", transactionId: "txn_123", amount: 0.01 });
     const timestamp = String(Math.floor(Date.now() / 1000));
     const signature = sign("evt_1", timestamp, body);
 
@@ -91,7 +91,7 @@ describe("webhook pey handler", () => {
   });
 
   it("rechaza con 401 cuando la firma es inválida", async () => {
-    const body = JSON.stringify({ type: "codi.qr.payment_received", data: { idc: "idc_123" } });
+    const body = JSON.stringify({ codiQrId: "idc_123", transactionId: "txn_123", amount: 0.01 });
     const timestamp = String(Math.floor(Date.now() / 1000));
 
     const res: any = await handler(
@@ -105,7 +105,7 @@ describe("webhook pey handler", () => {
   });
 
   it("rechaza con 401 cuando el timestamp es viejo", async () => {
-    const body = JSON.stringify({ type: "codi.qr.payment_received", data: { idc: "idc_123" } });
+    const body = JSON.stringify({ codiQrId: "idc_123", transactionId: "txn_123", amount: 0.01 });
     const oldTimestamp = String(Math.floor(Date.now() / 1000) - 10 * 60);
     const signature = sign("evt_3", oldTimestamp, body);
 
@@ -119,7 +119,7 @@ describe("webhook pey handler", () => {
   });
 
   it("no reprocesa un evento duplicado (mismo webhook-id)", async () => {
-    const body = JSON.stringify({ type: "codi.qr.payment_received", data: { idc: "idc_123" } });
+    const body = JSON.stringify({ codiQrId: "idc_123", transactionId: "txn_123", amount: 0.01 });
     const timestamp = String(Math.floor(Date.now() / 1000));
     const signature = sign("evt_4", timestamp, body);
     const event = makeEvent(body, { "webhook-id": "evt_4", "webhook-timestamp": timestamp, "webhook-signature": signature });

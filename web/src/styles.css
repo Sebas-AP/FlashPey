@@ -73,6 +73,16 @@ button.primary { background: #16a34a; font-weight: 700; }
   border-radius: 12px;
 }
 
+.qr-fallback {
+  font-family: monospace;
+  font-size: 0.75rem;
+  word-break: break-all;
+  max-width: 320px;
+  background: #1e293b;
+  padding: 12px;
+  border-radius: 8px;
+}
+
 .keypad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

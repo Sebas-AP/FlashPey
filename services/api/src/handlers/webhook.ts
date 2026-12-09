@@ -8,15 +8,25 @@ import { webhookPk, webhookSk, peyRefPk, peyRefSk, merchantPk } from "../lib/key
 const WEBHOOK_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 /**
- * Los tres eventos de pey (codi.qr.payment_received, codi.pn.payment_received,
- * payment_link.status_updated) referencian la transacción con nombres de campo
- * distintos; se prueba cada uno hasta encontrar un id. Ajustar aquí si la spec
- * real de pey usa otro nombre (ver docs.pey.mx/openapi.json).
+ * Payloads de pey confirmados en docs.pey.mx/docs/webhooks/* (son planos, sin
+ * envoltura "type"/"data"):
+ *   - codi.qr.payment_received: { codiQrId, transactionId, amount, datePaid, ... }
+ *   - codi.pn.payment_received: { transactionId, amount, datePaid, ... } (sin codiQrId)
+ *   - payment_link.status_updated: { paymentLinkId, status: "PROCESSING"|"PARTIAL"|"PAID", ... }
+ * El tipo de evento se infiere del campo presente, no de un header o campo "type"
+ * (pey no documenta ninguno).
  */
-function extractPeyRefId(data: Record<string, unknown> | undefined): string | undefined {
-  if (!data) return undefined;
-  const candidate = data.idc ?? data.id ?? data.codiId ?? data.transactionId;
-  return typeof candidate === "string" ? candidate : undefined;
+function resolvePaidEvent(payload: Record<string, unknown>): { peyRefId: string; isPaid: boolean } | undefined {
+  if (typeof payload.codiQrId === "string") {
+    return { peyRefId: payload.codiQrId, isPaid: true };
+  }
+  if (typeof payload.paymentLinkId === "string") {
+    return { peyRefId: payload.paymentLinkId, isPaid: payload.status === "PAID" };
+  }
+  if (typeof payload.transactionId === "string") {
+    return { peyRefId: payload.transactionId, isPaid: true };
+  }
+  return undefined;
 }
 
 export const handler: APIGatewayProxyHandlerV2 = async (event) => {
@@ -58,35 +68,27 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
     throw err;
   }
 
-  let payload: { type?: string; data?: Record<string, unknown> };
+  let payload: Record<string, unknown>;
   try {
     payload = JSON.parse(body);
   } catch {
     return json(200, { ok: true, ignored: "body no es JSON válido" });
   }
 
-  const eventType = payload.type;
-  const isPaidEvent =
-    eventType === "codi.qr.payment_received" ||
-    eventType === "codi.pn.payment_received" ||
-    (eventType === "payment_link.status_updated" &&
-      typeof payload.data?.status === "string" &&
-      ["paid", "completed", "succeeded"].includes((payload.data.status as string).toLowerCase()));
-
-  if (!isPaidEvent) {
-    return json(200, { ok: true, ignored: eventType ?? "evento sin tipo" });
-  }
-
-  const peyRefId = extractPeyRefId(payload.data);
-  if (!peyRefId) {
-    console.error("webhook de pey sin id de referencia reconocible", { eventType });
+  const resolved = resolvePaidEvent(payload);
+  if (!resolved) {
+    console.error("webhook de pey sin id de referencia reconocible", { keys: Object.keys(payload) });
     return json(200, { ok: true, ignored: "sin id de referencia" });
   }
+  if (!resolved.isPaid) {
+    return json(200, { ok: true, ignored: "evento no es de pago confirmado" });
+  }
+  const { peyRefId } = resolved;
 
   const ref = await getItem({ PK: peyRefPk(peyRefId), SK: peyRefSk() });
   const refItem = ref.Item as { merchantId?: string; chargeSk?: string; chargeId?: string; plateSlug?: string } | undefined;
   if (!refItem?.merchantId || !refItem.chargeSk) {
-    console.error("PEYREF sin cobro asociado", { peyRefId, eventType });
+    console.error("PEYREF sin cobro asociado", { peyRefId });
     return json(200, { ok: true, ignored: "referencia de cobro no encontrada" });
   }
 

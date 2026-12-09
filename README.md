@@ -98,6 +98,23 @@ El código ya está listo para esto; falta únicamente el paso manual con el sti
 No se pudo validar en esta sesión porque requiere el sticker físico y un teléfono con NFC — probarlo
 en cuanto se tenga el hardware, antes de grabar el video.
 
+## Verificación contra la spec real de pey
+
+Se descargó `docs.pey.mx/openapi.json` y las páginas de webhooks; el código ya refleja estas
+diferencias contra lo asumido en `CLAUDE.md`:
+
+- `POST /codi/qr` solo regresa `qrImage` si se manda `generateImage: true` (ya se manda).
+- `POST /payment-link/create` **no tiene** campo `concept`; en su lugar se manda `clientReferenceId`.
+- `GET /transaction/codi/qr/{idc}` regresa `{ items: [...], nextToken }` (lista paginada, no un
+  objeto único) — puede haber varios intentos de pago sobre el mismo QR.
+- **Los payloads de webhook son planos**, sin envoltura `{ type, data }`: el tipo de evento se
+  infiere del campo presente (`codiQrId` → QR pagado, `paymentLinkId` + `status` → link de pago,
+  `transactionId` solo → push de CoDi pagado). El link de pago usa `status` en mayúsculas
+  (`PROCESSING` | `PARTIAL` | `PAID`); solo `PAID` cuenta como pagado.
+- El formato de la firma (`webhook-id`/`webhook-timestamp`/`webhook-signature`, HMAC sobre
+  `{id}.{timestamp}.{body}`, secreto base64 sin `whsec_`) **no está documentado por pey**: viene del
+  estándar Standard Webhooks que ya especifica `CLAUDE.md`, y así quedó implementado.
+
 ## Robustez implementada (Fase 4)
 
 - Expiración automática: un cobro `PENDING` se marca `EXPIRED` la próxima vez que se lee (polling del

@@ -35,12 +35,13 @@ export interface CreateCodiQrInput {
   expiration: number; // 0 = no expira; si no, mínimo 360s
   concept?: string;
   numRef?: string; // 1-7 dígitos
+  generateImage?: boolean; // si no es true, qrImage regresa null
   metadata?: Record<string, unknown>;
 }
 export interface CreateCodiQrOutput {
   id: string; // IDC
   qrString: string;
-  qrImage: string;
+  qrImage: string | null;
 }
 export function createCodiQr(input: CreateCodiQrInput) {
   return request<CreateCodiQrOutput>("POST", "/codi/qr", input);
@@ -63,9 +64,9 @@ export function createCodiPush(input: CreateCodiPushInput) {
 
 export interface CreatePaymentLinkInput {
   amount: number; // pesos decimales
-  concept?: string;
   successUrl: string; // HTTPS
   backUrl: string; // HTTPS
+  clientReferenceId?: string; // la spec de pey no tiene "concept" en este endpoint
   metadata?: Record<string, unknown>;
 }
 export interface CreatePaymentLinkOutput {
@@ -76,10 +77,17 @@ export function createPaymentLink(input: CreatePaymentLinkInput) {
   return request<CreatePaymentLinkOutput>("POST", "/payment-link/create", input);
 }
 
+export interface PeyTransaction {
+  id: string;
+  status: "PENDING" | "PAID";
+  amount: number;
+  [key: string]: unknown;
+}
 export function getTransaction(id: string) {
-  return request<Record<string, unknown>>("GET", `/transaction/${encodeURIComponent(id)}`);
+  return request<PeyTransaction>("GET", `/transaction/${encodeURIComponent(id)}`);
 }
 
+// Devuelve las transacciones asociadas a un QR CoDi (puede recibir varios pagos/intentos).
 export function getTransactionByCodiQr(idc: string) {
-  return request<Record<string, unknown>>("GET", `/transaction/codi/qr/${encodeURIComponent(idc)}`);
+  return request<{ items: PeyTransaction[]; nextToken?: string }>("GET", `/transaction/codi/qr/${encodeURIComponent(idc)}`);
 }

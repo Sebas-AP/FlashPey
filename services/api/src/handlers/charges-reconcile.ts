@@ -6,8 +6,6 @@ import { getItem, updateItem, isConditionalCheckFailed } from "../lib/dynamo";
 import { merchantPk } from "../lib/keys";
 import { getTransactionByCodiQr, PeyApiError } from "../lib/pey";
 
-const PAID_STATUSES = ["paid", "completed", "succeeded"];
-
 export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   try {
     const merchantId = await requireMerchant(event);
@@ -26,9 +24,10 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
     }
     if (!charge.peyIdc) throw new HttpError(409, "el cobro no tiene referencia de pey para reconciliar");
 
-    let txn: Record<string, unknown>;
+    let txns;
     try {
-      txn = await getTransactionByCodiQr(charge.peyIdc);
+      // Un QR puede recibir varios intentos de pago; basta con que uno haya sido PAID.
+      txns = await getTransactionByCodiQr(charge.peyIdc);
     } catch (err) {
       if (err instanceof PeyApiError) {
         console.error("error de pey al reconciliar", { status: err.status, body: err.body });
@@ -37,9 +36,9 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
       throw err;
     }
 
-    const peyStatus = typeof txn.status === "string" ? txn.status.toLowerCase() : "";
-    if (!PAID_STATUSES.includes(peyStatus)) {
-      return json(200, { status: "PENDING", reconciled: false, peyStatus });
+    const paidTxn = txns.items.find((t) => t.status === "PAID");
+    if (!paidTxn) {
+      return json(200, { status: "PENDING", reconciled: false });
     }
 
     try {

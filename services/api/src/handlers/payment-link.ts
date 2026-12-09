@@ -31,9 +31,9 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
     try {
       link = await createPaymentLink({
         amount: centsToPesos(charge.amountCents),
-        concept: charge.concept,
         successUrl: plateUrl,
         backUrl: plateUrl,
+        clientReferenceId: plate.activeChargeId,
       });
     } catch (err) {
       if (err instanceof PeyApiError) {

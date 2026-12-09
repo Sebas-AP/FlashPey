@@ -12,14 +12,19 @@ import { createHmac, randomUUID } from "node:crypto";
 const url = process.env.WEBHOOK_URL;
 const secret = process.env.WEBHOOK_SECRET;
 const idc = process.env.PEY_IDC ?? "idc_de_prueba";
-const eventType = process.env.EVENT_TYPE ?? "codi.qr.payment_received";
 
 if (!url || !secret) {
   console.error("Faltan WEBHOOK_URL y/o WEBHOOK_SECRET en el entorno.");
   process.exit(1);
 }
 
-const body = JSON.stringify({ type: eventType, data: { idc, amount: 0.01 } });
+// Payload plano confirmado en docs.pey.mx/docs/webhooks/codi/qr/ (sin envoltura type/data).
+const body = JSON.stringify({
+  codiQrId: idc,
+  transactionId: `txn_${randomUUID()}`,
+  amount: 0.01,
+  datePaid: new Date().toISOString(),
+});
 const webhookId = `msg_${randomUUID()}`;
 const webhookTimestamp = String(Math.floor(Date.now() / 1000));
 

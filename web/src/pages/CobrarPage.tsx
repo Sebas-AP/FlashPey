@@ -25,7 +25,7 @@ export default function CobrarPage() {
   const session = loadSession();
   const [digits, setDigits] = useState("");
   const [concept, setConcept] = useState("");
-  const [charge, setCharge] = useState<{ id: string; qrImage: string } | null>(null);
+  const [charge, setCharge] = useState<{ id: string; qrImage: string | null; qrString: string } | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -71,7 +71,7 @@ export default function CobrarPage() {
     setError(null);
     try {
       const res = await createCharge(session.token, plate.slug, amountCents, concept || undefined);
-      setCharge({ id: res.id, qrImage: res.qrImage });
+      setCharge({ id: res.id, qrImage: res.qrImage, qrString: res.qrString });
       setStatus("PENDING");
       notifiedPaid.current = false;
     } catch (err) {
@@ -124,7 +124,11 @@ export default function CobrarPage() {
     return (
       <div className="screen center">
         <p className="amount">{formatPesos(amountCents)}</p>
-        <img className="qr" src={charge.qrImage.startsWith("data:") ? charge.qrImage : `data:image/png;base64,${charge.qrImage}`} alt="QR CoDi" />
+        {charge.qrImage ? (
+          <img className="qr" src={charge.qrImage.startsWith("data:") ? charge.qrImage : `data:image/png;base64,${charge.qrImage}`} alt="QR CoDi" />
+        ) : (
+          <p className="qr-fallback">{charge.qrString}</p>
+        )}
         <p>Esperando pago…</p>
         <button className="big" disabled={busy} onClick={cancelar}>
           Cancelar cobro

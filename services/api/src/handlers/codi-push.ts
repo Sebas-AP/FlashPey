@@ -49,8 +49,10 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
     }
 
     await putItem({
+      // El webhook codi.pn.payment_received identifica el pago por transactionId
+      // (no por codiId), según docs.pey.mx/docs/webhooks/codi/pn/.
       Item: {
-        PK: peyRefPk(push.codiId),
+        PK: peyRefPk(push.transactionId),
         SK: peyRefSk(),
         merchantId: plate.merchantId,
         chargeSk: plate.activeChargeSk,

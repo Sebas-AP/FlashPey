@@ -63,7 +63,7 @@ function authHeaders(token: string) {
 }
 
 export const createCharge = (token: string, plateSlug: string, amountCents: number, concept?: string) =>
-  request<{ id: string; chargeId: string; qrString: string; qrImage: string; status: string; expiresInSeconds: number }>("/merchant/charges", {
+  request<{ id: string; chargeId: string; qrString: string; qrImage: string | null; status: string; expiresInSeconds: number }>("/merchant/charges", {
     method: "POST",
     headers: authHeaders(token),
     body: JSON.stringify({ plateSlug, amountCents, concept }),
